@@ -24,6 +24,10 @@ type Sala struct {
 	acceso string
 	// vetados: dispositivos expulsados; no pueden volver a esta reunión mientras exista.
 	vetados map[string]bool
+	// mesas: mini salas dentro de la reunión; cada persona solo ve y oye a las de la suya.
+	mesas []Mesa
+	// mesasCerradas: solo el anfitrión mueve a la gente (si no, cada uno elige su mesa).
+	mesasCerradas bool
 }
 
 func nuevoID() string {
@@ -40,6 +44,22 @@ func (s *Sala) difundir(mensaje M, excepto string) {
 		if p.id != excepto {
 			p.enviar(mensaje)
 		}
+	}
+}
+
+// difundirMesa envía solo a quienes están en la misma mesa que p (incluido p).
+func (s *Sala) difundirMesa(p *Participante, mensaje M) {
+	s.mu.Lock()
+	mesa := p.datos.Mesa
+	var destino []*Participante
+	for _, q := range s.miembros {
+		if q.datos.Mesa == mesa {
+			destino = append(destino, q)
+		}
+	}
+	s.mu.Unlock()
+	for _, q := range destino {
+		q.enviar(mensaje)
 	}
 }
 
@@ -80,7 +100,7 @@ func (s *Sala) repartir(p *Participante, ranuras []*Ranura) []*Publicada {
 	s.mu.Lock()
 	otros := make([]*Participante, 0, len(s.miembros))
 	for _, q := range s.miembros {
-		if q != p {
+		if q != p && q.datos.Mesa == p.datos.Mesa {
 			otros = append(otros, q)
 		}
 	}

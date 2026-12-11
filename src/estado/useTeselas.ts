@@ -24,6 +24,7 @@ export function useTeselas(): DatosTesela[] {
   const participantes = useReunion((estado) => estado.participantes);
   const miNombre = useReunion((estado) => estado.miNombre);
   const miId = useReunion((estado) => estado.miId) ?? "yo";
+  const miMesa = useReunion((estado) => estado.miMesa);
   const reconectando = useReunion((estado) => estado.fase === "reconectando");
 
   return useMemo(() => {
@@ -31,7 +32,8 @@ export function useTeselas(): DatosTesela[] {
     const teselas: DatosTesela[] = [{ ...comunes, clave: `${miId}:camara`, pantalla: false, video: local.camara ? local.flujoCamara : null }];
     if (local.pantalla && local.flujoPantalla) teselas.push({ ...comunes, clave: `${miId}:pantalla`, pantalla: true, video: local.flujoPantalla });
 
-    const remotos = Object.values(participantes).sort((a, b) => a.entradaEn - b.entradaEn);
+    // Solo la gente de mi sala (principal o mini sala): de las demás el servidor no manda nada
+    const remotos = Object.values(participantes).filter((p) => (p.mesa ?? "") === miMesa).sort((a, b) => a.entradaEn - b.entradaEn);
     for (const participante of remotos) {
       const { estado, flujos } = participante;
       const base = { id: participante.id, nombre: participante.nombre, esLocal: false, audio: flujos.audio ?? null, microfono: estado.microfono, mano: estado.mano, ausente: !!estado.ausente };
@@ -40,5 +42,5 @@ export function useTeselas(): DatosTesela[] {
       if (estado.pantalla && flujos.pantalla) teselas.push({ ...base, clave: `${participante.id}:pantalla`, pantalla: true, video: flujos.pantalla });
     }
     return teselas;
-  }, [local, participantes, miNombre, miId, reconectando]);
+  }, [local, participantes, miNombre, miId, miMesa, reconectando]);
 }

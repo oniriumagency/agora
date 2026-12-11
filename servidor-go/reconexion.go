@@ -90,7 +90,9 @@ func (s *Servidor) reanudar(p *Participante, m *MensajeEntrante, nombre string) 
 	}
 	chat := append([]MensajeChat{}, sala.chat...)
 	estado := p.datos.Estado
+	miMesa := p.datos.Mesa
 	anfitrion := sala.anfitrion
+	mesas := sala.avisoMesas()
 	sala.mu.Unlock()
 
 	p.clave = anterior.clave
@@ -102,7 +104,7 @@ func (s *Servidor) reanudar(p *Participante, m *MensajeEntrante, nombre string) 
 	_ = anterior.conn.Close()
 
 	p.enviar(M{"tipo": "BIENVENIDA", "miId": p.id, "sala": sala.codigo, "participantes": presentes, "chat": chat, "maximoVideos": s.config.maximoVideos,
-		"clave": p.clave, "maximoArchivoMB": s.config.maximoArchivoMB, "reanudada": true, "anfitrion": anfitrion})
+		"clave": p.clave, "maximoArchivoMB": s.config.maximoArchivoMB, "reanudada": true, "anfitrion": anfitrion, "mesas": mesas["mesas"], "mesasLibres": mesas["libre"], "miMesa": miMesa})
 	sala.difundir(M{"tipo": "ESTADO", "id": p.id, "estado": estado}, p.id)
 	sala.actualizarResto(p.id)
 	log.Printf("[Sala %s] %s volvió a conectarse", sala.codigo, p.id[:6])

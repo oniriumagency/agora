@@ -29,6 +29,14 @@ export interface Participante {
   nombre: string;
   estado: EstadoParticipante;
   entradaEn: number;
+  /** Mini sala en la que está ("" = sala principal). */
+  mesa: string;
+}
+
+/** Mini sala dentro de la reunión: solo se ve y se oye a quien está en la misma. */
+export interface Mesa {
+  id: string;
+  nombre: string;
 }
 
 export interface MensajeChat {
@@ -79,6 +87,11 @@ export interface CambiosEstado {
 export type MensajeCliente =
   | { tipo: "UNIRSE"; sala: string; nombre: string; estado: { microfono: boolean; camara: boolean; pantalla: boolean }; reanudar?: string; dispositivo: string; acceso: string }
   | { tipo: "MODERAR"; accion: "silenciar" | "expulsar"; id: string }
+  | { tipo: "MESA"; accion: "crear" | "renombrar"; nombre: string; id?: string }
+  | { tipo: "MESA"; accion: "borrar"; id: string }
+  | { tipo: "MESA"; accion: "mover"; id: string; mesa: string }
+  | { tipo: "MESA"; accion: "unirse"; mesa: string }
+  | { tipo: "MESA"; accion: "libre"; libre: boolean }
   | { tipo: "SALIR" }
   | { tipo: "PING" }
   | { tipo: "SENAL"; carga: CargaSenal }
@@ -89,7 +102,9 @@ export type MensajeCliente =
 
 export type MensajeServidor =
   | { tipo: "SERVIDORES_ICE"; servidores: ServidorIce[] }
-  | { tipo: "BIENVENIDA"; miId: string; sala: string; participantes: Participante[]; chat: MensajeChat[]; maximoVideos: number; clave: string; maximoArchivoMB: number; reanudada?: boolean; anfitrion: string }
+  | { tipo: "BIENVENIDA"; miId: string; sala: string; participantes: Participante[]; chat: MensajeChat[]; maximoVideos: number; clave: string; maximoArchivoMB: number; reanudada?: boolean; anfitrion: string; mesas?: Mesa[]; mesasLibres?: boolean; miMesa?: string }
+  | { tipo: "MESAS"; mesas: Mesa[]; libre: boolean }
+  | { tipo: "MESA"; id: string; mesa: string; por: string }
   | { tipo: "ANFITRION"; id: string }
   | { tipo: "SILENCIADO"; por: string }
   | { tipo: "EXPULSADO"; por: string }

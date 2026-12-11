@@ -18,6 +18,14 @@ type DatosParticipante struct {
 	Nombre    string             `json:"nombre"`
 	Estado    EstadoParticipante `json:"estado"`
 	EntradaEn int64              `json:"entradaEn"`
+	// Mesa: mini sala en la que está ("" = sala principal). Solo ve y oye a quien está en la misma.
+	Mesa string `json:"mesa"`
+}
+
+// Mesa: mini sala dentro de la reunión. El nombre llega cifrado como el de las personas.
+type Mesa struct {
+	ID     string `json:"id"`
+	Nombre string `json:"nombre"`
 }
 
 type MensajeChat struct {
@@ -75,6 +83,9 @@ type MensajeEntrante struct {
 	Texto       string          `json:"texto"`
 	Emoji       string          `json:"emoji"`
 	Videos      []string        `json:"videos"`
+	// MESA: mini sala de destino ("" = principal) y si cada uno puede cambiarse solo.
+	Mesa  *string `json:"mesa"`
+	Libre *bool   `json:"libre"`
 }
 
 type CambiosEstado struct {

@@ -96,6 +96,7 @@ func (s *Servidor) entrar(p *Participante, codigo, acceso string) (string, strin
 		sala.anfitrion = p.id
 	}
 	anfitrion := sala.anfitrion
+	mesas := sala.avisoMesas()
 	sala.mu.Unlock()
 
 	p.clave = nuevoID()
@@ -103,7 +104,7 @@ func (s *Servidor) entrar(p *Participante, codigo, acceso string) (string, strin
 	s.claves[p.clave] = p
 	s.mu.Unlock()
 	p.enviar(M{"tipo": "BIENVENIDA", "miId": p.id, "sala": codigo, "participantes": presentes, "chat": chat, "maximoVideos": s.config.maximoVideos,
-		"clave": p.clave, "maximoArchivoMB": s.config.maximoArchivoMB, "anfitrion": anfitrion})
+		"clave": p.clave, "maximoArchivoMB": s.config.maximoArchivoMB, "anfitrion": anfitrion, "mesas": mesas["mesas"], "mesasLibres": mesas["libre"], "miMesa": ""})
 	sala.difundir(M{"tipo": "ENTRO", "participante": p.datos}, p.id)
 	log.Printf("[Sala %s] Entró %s (%d personas)", codigo, p.id[:6], len(presentes)+1)
 	return "", ""

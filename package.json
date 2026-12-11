@@ -15,7 +15,8 @@
     "exe": "node scripts/construirServidor.mjs",
     "typecheck": "tsc --noEmit -p .",
     "test": "cd servidor-go && go test ./...",
-    "test:e2e": "node pruebas/e2e.cjs"
+    "test:e2e": "node pruebas/e2e.cjs",
+    "test:e2e:salas": "node pruebas/e2e-salas.cjs"
   },
   "dependencies": {
     "next": "14.2.35",
