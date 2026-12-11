@@ -1,4 +1,11 @@
-Primera versión pública de **Ágora**: videollamadas en tu propio servidor, cifradas de extremo a extremo y sin cuentas.
+**Ágora 1.1.0**: mini salas dentro de la misma reunión.
+
+## Novedades
+
+- **Mini salas** sin cambiar de enlace: el anfitrión las crea en *Personas y salas* y mueve a la gente con el menú «Mover a» o arrastrando.
+- En cada sala solo se ve y se oye a quien está dentro; el chat sigue siendo de toda la reunión.
+- El anfitrión decide si cada persona puede cambiarse de sala sola o si solo él la mueve. Al cerrar una sala, todos vuelven a la principal.
+- Los nombres de las salas van cifrados de extremo a extremo, como el resto.
 
 ## Descargas
 
