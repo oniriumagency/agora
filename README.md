@@ -22,7 +22,7 @@ Página del proyecto: [oniriumagency.github.io/agora](https://oniriumagency.gith
 ## Seguridad y privacidad
 
 Cada reunión tiene una **clave secreta** que viaja en el enlace tras el `#`
-(`https://…/abc-defg-hij#clave`). Los navegadores nunca envían esa parte al servidor. Al abrir el
+(`https://…/abc-defg-hij#clave`, 150 bits al azar). Los navegadores nunca envían esa parte al servidor. Al abrir el
 enlace, la clave se guarda solo en esa pestaña; la dirección del navegador la conserva para que
 copiarla sirva para invitar. Quien crea la
 reunión también puede elegir una contraseña propia (mínimo 8 caracteres) y dictarla junto al código.
@@ -48,6 +48,28 @@ responder a una clave incorrecta, la señalización solo acepta conexiones desde
 registro no guarda nombres ni nombres de archivo, y la web se sirve con cabeceras que impiden
 incrustarla en otras páginas. El cifrado de medios necesita un navegador actual (Chrome, Edge,
 Firefox o Safari recientes).
+
+### Resistencia a ordenadores cuánticos
+
+El cifrado de extremo a extremo no usa criptografía de clave pública: la clave secreta viaja en el
+enlace y todo lo demás es simétrico (PBKDF2, HKDF y AES-GCM 256). El algoritmo de Shor, que rompe
+RSA y curvas elípticas, no le afecta, y el de Grover solo reduciría la búsqueda de una clave de
+150 bits a unos 75 bits más el coste de PBKDF2, fuera de alcance. Por eso, aunque alguien grabe hoy
+el tráfico, no podrá descifrar las reuniones en el futuro.
+
+Las capas de transporte, por encima de eso:
+
+| Tramo | Intercambio de claves |
+|---|---|
+| Navegador → Cloudflare (enlace público) | Híbrido post-cuántico X25519MLKEM768 (Chrome/Edge 131+, Firefox 132+, Safari en iOS 26 / macOS Tahoe). |
+| `cloudflared` → Cloudflare | TLS 1.3 post-cuántico por defecto. |
+| Navegador → `https://<IP local>:8443` | TLS 1.3 con preferencia por X25519MLKEM768 (comprobado en `servidor-go/tls_test.go`); X25519 solo como respaldo para navegadores antiguos. |
+| Vídeo y audio (WebRTC, DTLS-SRTP) y TURN | Clásico: los navegadores aún no ofrecen ML-KEM en WebRTC. Lo que pasa por aquí ya va cifrado de extremo a extremo con la clave de la reunión. |
+
+Lo único que no es post-cuántico en esas capas son los metadatos que el servidor ya ve (ver
+arriba). Si eliges una **contraseña propia**, la seguridad depende de ella: usa una frase larga.
+Las firmas de los certificados HTTPS siguen siendo clásicas; eso solo importaría ante un ataque
+activo con un ordenador cuántico ya existente, no para descifrar grabaciones.
 
 ## Cómo se usa
 

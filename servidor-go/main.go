@@ -81,7 +81,7 @@ func main() {
 	if config.puertoHTTPS > 0 {
 		if cert, err := certificadoLocal(config.carpetaDatos, locales); err == nil {
 			escuchar(&http.Server{Addr: fmt.Sprintf(":%d", config.puertoHTTPS), Handler: manejador, ReadHeaderTimeout: 10 * time.Second,
-				TLSConfig: &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12}}, &cert)
+				TLSConfig: configTLS(cert)}, &cert)
 		}
 	}
 
