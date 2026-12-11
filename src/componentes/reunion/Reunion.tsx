@@ -15,6 +15,7 @@ import { useAtajos } from "./useAtajos";
 export function Reunion() {
   const fase = useReunion((estado) => estado.fase);
   const avisoMedios = useReunion((estado) => estado.avisoMedios);
+  const nombreMesa = useReunion((estado) => (estado.miMesa ? estado.mesas.find((m) => m.id === estado.miMesa)?.nombre ?? null : null));
   useAtajos();
 
   return (
@@ -41,6 +42,9 @@ export function Reunion() {
             </div>
           ) : (
             <Escenario />
+          )}
+          {nombreMesa && fase !== "conectando" && (
+            <span className="pointer-events-none absolute left-2 top-2 z-10 max-w-[60%] truncate rounded-full bg-black/60 px-3 py-1 text-xs font-medium text-white backdrop-blur md:hidden">{nombreMesa}</span>
           )}
         </main>
         <PanelLateral />

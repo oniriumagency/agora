@@ -264,3 +264,96 @@ func TestAnfitrionSilenciaYExpulsa(t *testing.T) {
 		t.Fatalf("anfitrión nuevo = %v", id)
 	}
 }
+
+func TestMesas(t *testing.T) {
+	api, cerrar, err := crearAPI(18093, nil, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cerrar()
+	s := nuevoServidor(Config{carpetaDatos: t.TempDir(), maximoPorSala: 5, maximoVideos: 9, maximoSalas: 5, maximoConexiones: 10}, api)
+	s.fijarIce(nil)
+	prueba := httptest.NewServer(s.rutas(manejadorWeb()))
+	defer prueba.Close()
+	url := "ws" + strings.TrimPrefix(prueba.URL, "http") + "/senal"
+	conectar := func(nombre string) (*clientePrueba, string) {
+		conn, _, err := websocket.DefaultDialer.Dial(url, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := &clientePrueba{conn, t}
+		c.enviar(M{"tipo": "UNIRSE", "sala": "sala-mesas-prueba", "nombre": nombre, "acceso": accesoPrueba, "estado": M{"microfono": true, "camara": false}})
+		return c, c.esperar("BIENVENIDA")["miId"].(string)
+	}
+	ana, idAna := conectar("e1.Ana")
+	beto, idBeto := conectar("e1.Beto")
+	carla, idCarla := conectar("e1.Carla")
+
+	beto.enviar(M{"tipo": "MESA", "accion": "crear", "nombre": "e1.Mesa"})
+	if codigo := beto.esperar("ERROR")["codigo"]; codigo != "NO_ANFITRION" {
+		t.Fatalf("crear sin ser anfitrión = %v", codigo)
+	}
+	ana.enviar(M{"tipo": "MESA", "accion": "crear", "nombre": "e1.Mesa"})
+	mesas := carla.esperar("MESAS")["mesas"].([]any)
+	if len(mesas) != 1 {
+		t.Fatalf("mesas = %v", mesas)
+	}
+	mesa := mesas[0].(map[string]any)["id"].(string)
+
+	// Con las mesas abiertas, cada uno se cambia solo
+	beto.enviar(M{"tipo": "MESA", "accion": "unirse", "mesa": mesa})
+	if m := ana.esperar("MESA"); m["id"] != idBeto || m["mesa"] != mesa {
+		t.Fatalf("cambio de Beto = %v", m)
+	}
+	// Las reacciones solo llegan a la misma mesa: Ana no ve la de Beto, sí la suya
+	beto.enviar(M{"tipo": "REACCION", "emoji": "👍"})
+	if m := carla.esperar("MESA"); m["id"] != idBeto {
+		t.Fatalf("Carla = %v", m)
+	}
+	ana.enviar(M{"tipo": "REACCION", "emoji": "🎉"})
+	if m := ana.esperar("REACCION"); m["id"] != idAna {
+		t.Fatalf("a Ana le llegó la reacción de otra mesa: %v", m)
+	}
+
+	// Cerradas: solo mueve el anfitrión
+	ana.enviar(M{"tipo": "MESA", "accion": "libre", "libre": false})
+	if libre := carla.esperar("MESAS")["libre"]; libre != false {
+		t.Fatalf("libre = %v", libre)
+	}
+	carla.enviar(M{"tipo": "MESA", "accion": "unirse", "mesa": mesa})
+	if codigo := carla.esperar("ERROR")["codigo"]; codigo != "MESAS_CERRADAS" {
+		t.Fatalf("cambio con mesas cerradas = %v", codigo)
+	}
+	ana.enviar(M{"tipo": "MESA", "accion": "mover", "id": idCarla, "mesa": mesa})
+	if m := carla.esperar("MESA"); m["id"] != idCarla || m["mesa"] != mesa {
+		t.Fatalf("mover a Carla = %v", m)
+	}
+	ana.enviar(M{"tipo": "MESA", "accion": "mover", "id": idCarla, "mesa": "inventada"})
+
+	// Al borrar la mesa, todos vuelven a la sala principal
+	ana.enviar(M{"tipo": "MESA", "accion": "borrar", "id": mesa})
+	if mesas := carla.esperar("MESAS")["mesas"].([]any); len(mesas) != 0 {
+		t.Fatalf("mesas tras borrar = %v", mesas)
+	}
+	vuelven := map[any]bool{}
+	for i := 0; i < 2; i++ {
+		m := carla.esperar("MESA")
+		if m["mesa"] != "" {
+			t.Fatalf("no volvió a la principal: %v", m)
+		}
+		vuelven[m["id"]] = true
+	}
+	if !vuelven[idBeto] || !vuelven[idCarla] {
+		t.Fatalf("vuelven = %v", vuelven)
+	}
+	s.mu.Lock()
+	sala := s.salas["sala-mesas-prueba"]
+	s.mu.Unlock()
+	sala.mu.Lock()
+	for _, q := range sala.miembros {
+		if q.datos.Mesa != "" {
+			t.Errorf("%s sigue en la mesa %q", q.id[:6], q.datos.Mesa)
+		}
+	}
+	sala.mu.Unlock()
+}

@@ -6,7 +6,7 @@ import { PanelInfo } from "./PanelInfo";
 import { PanelPersonas } from "./PanelPersonas";
 
 /** Panel blanco a la derecha (a pantalla completa en móvil) con chat, personas o detalles. */
-const TITULOS = { chat: "Mensajes de la llamada", personas: "Personas", info: "Detalles de la reunión" } as const;
+const TITULOS = { chat: "Mensajes de la llamada", personas: "Personas y salas", info: "Detalles de la reunión" } as const;
 
 export function PanelLateral() {
   const panel = useReunion((estado) => estado.panel);

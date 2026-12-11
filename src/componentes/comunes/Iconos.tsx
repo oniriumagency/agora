@@ -71,6 +71,15 @@ export const IconoSalirPantallaCompleta = (p: Props) => (
 export const IconoExpulsar = (p: Props) => (
   <Base {...p}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="m17 8 5 5M22 8l-5 5" /></Base>
 );
+export const IconoLapiz = (p: Props) => (
+  <Base {...p}><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z" /></Base>
+);
+export const IconoPapelera = (p: Props) => (
+  <Base {...p}><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></Base>
+);
+export const IconoMas = (p: Props) => (
+  <Base {...p}><path d="M12 5v14M5 12h14" /></Base>
+);
 export const IconoCerrar = (p: Props) => (
   <Base {...p}><path d="M18 6 6 18M6 6l12 12" /></Base>
 );

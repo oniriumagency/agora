@@ -35,6 +35,8 @@ let reintentos = 0;
 let caidaDesde: number | null = null;
 let temporizadorReintento: ReturnType<typeof setTimeout> | null = null;
 let alPong: (() => void) | null = null;
+/** El último cambio de sala lo pedí yo (no hace falta avisarme). */
+let cambioPropio = false;
 const estado = () => useReunion.getState();
 
 export const enviarAlServidor = (...argumentos: Parameters<ClienteSenal["enviar"]>): void => cliente?.enviar(...argumentos);
@@ -103,12 +105,28 @@ function alRecibir(mensaje: MensajeServidor): void {
       s.fijar({ avisoMedios: null });
       ultimosFlujos = {};
       ultimaSuscripcion = "";
-      s.ponerParticipantes(mensaje.participantes);
-      s.fijar({ fase: "reunion", miId: mensaje.miId, chat: mensaje.chat, error: null, entradaEn: s.entradaEn ?? Date.now(), maximoVideos: mensaje.maximoVideos || 9, clave: mensaje.clave ?? null, maximoArchivoMB: mensaje.maximoArchivoMB || 95, anfitrion: mensaje.anfitrion ?? null });
+      s.ponerParticipantes(mensaje.participantes.filter((p) => p.id !== mensaje.miId));
+      s.fijar({ fase: "reunion", miId: mensaje.miId, chat: mensaje.chat, error: null, entradaEn: s.entradaEn ?? Date.now(), maximoVideos: mensaje.maximoVideos || 9, clave: mensaje.clave ?? null, maximoArchivoMB: mensaje.maximoArchivoMB || 95, anfitrion: mensaje.anfitrion ?? null, mesas: mensaje.mesas ?? [], mesasLibres: mensaje.mesasLibres ?? true, miMesa: mensaje.miMesa ?? "" });
       medios = crearMedios();
       anunciarLlamada(mensaje.sala, { alternarMicrofono: () => void alternarMicrofono(), alternarCamara: () => void alternarCamara(), colgar: salir });
       reflejarEstadoLlamada(s.local.microfono, s.local.camara);
       return;
+    case "MESAS": {
+      const mesas = mensaje.mesas ?? [];
+      // Si borraron la mía, el servidor ya me devolvió a la principal (llega en MESA)
+      s.fijar({ mesas, mesasLibres: mensaje.libre });
+      return;
+    }
+    case "MESA": {
+      const destino = mensaje.mesa ? s.mesas.find((m) => m.id === mensaje.mesa)?.nombre ?? "otra sala" : "la sala principal";
+      if (mensaje.id === s.miId) {
+        const antes = s.miMesa;
+        s.cambiarMesa(mensaje.id, mensaje.mesa);
+        if (antes !== mensaje.mesa && s.anfitrion !== s.miId && !cambioPropio) s.avisar(`${mensaje.por} te llevó a ${destino}`, "🚪");
+        cambioPropio = false;
+      } else s.cambiarMesa(mensaje.id, mensaje.mesa);
+      return;
+    }
     case "ENTRO":
       s.agregarParticipante(mensaje.participante);
       s.ponerFlujos(ultimosFlujos);
@@ -154,6 +172,9 @@ function alRecibir(mensaje: MensajeServidor): void {
         if (mensaje.codigo === "CLAVE_INCORRECTA") olvidarSecreto(s.sala); // al volver a intentarlo se pide de nuevo
         s.fijar({ fase: "error", error: mensaje.mensaje });
         cliente?.cerrar();
+      } else if (["MESAS_CERRADAS", "LIMITE_MESAS", "NO_ANFITRION"].includes(mensaje.codigo)) {
+        cambioPropio = false;
+        s.avisar(mensaje.mensaje, "🚪");
       } else console.warn(`[Servidor] ${mensaje.codigo}: ${mensaje.mensaje}`);
   }
 }
@@ -232,6 +253,28 @@ export function moderar(accion: "silenciar" | "expulsar", id: string): void {
   cliente?.enviar({ tipo: "MODERAR", accion, id });
 }
 
+/** Mini salas: el anfitrión las crea, renombra, borra y mueve a la gente; los demás se cambian solos si está permitido. */
+export async function crearMesa(nombre: string): Promise<void> {
+  cliente?.enviar({ tipo: "MESA", accion: "crear", nombre: await cifrarTexto(nombre) });
+}
+export async function renombrarMesa(id: string, nombre: string): Promise<void> {
+  cliente?.enviar({ tipo: "MESA", accion: "renombrar", id, nombre: await cifrarTexto(nombre) });
+}
+export function borrarMesa(id: string): void {
+  cliente?.enviar({ tipo: "MESA", accion: "borrar", id });
+}
+export function moverAMesa(id: string, mesa: string): void {
+  if (id === estado().miId) return unirmeAMesa(mesa);
+  cliente?.enviar({ tipo: "MESA", accion: "mover", id, mesa });
+}
+export function unirmeAMesa(mesa: string): void {
+  cambioPropio = true;
+  cliente?.enviar({ tipo: "MESA", accion: "unirse", mesa });
+}
+export function permitirCambiarseDeMesa(libre: boolean): void {
+  cliente?.enviar({ tipo: "MESA", accion: "libre", libre });
+}
+
 /** ¿Sigue viva la conexión? Al volver del segundo plano un WebSocket puede parecer abierto y estar muerto. */
 function comprobarConexion(): Promise<boolean> {
   if (!cliente?.abierta()) return Promise.resolve(false);
@@ -308,7 +351,7 @@ function cerrarTodo(): void {
   medios = null;
   detenerCifradoMedios();
   soltarMedios();
-  estado().fijar({ participantes: {}, miId: null, local: LOCAL_INICIAL, fijado: null, enfocado: false, panel: null, entradaEn: null, clave: null, anfitrion: null });
+  estado().fijar({ participantes: {}, miId: null, local: LOCAL_INICIAL, fijado: null, enfocado: false, panel: null, entradaEn: null, clave: null, anfitrion: null, mesas: [], miMesa: "" });
 }
 
 /** Reintenta el audio y el vídeo volviendo a entrar en la reunión. */

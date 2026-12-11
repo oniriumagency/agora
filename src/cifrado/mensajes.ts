@@ -1,4 +1,4 @@
-import type { ArchivoChat, MensajeChat, MensajeServidor, Participante } from "@/red/protocolo";
+import type { ArchivoChat, MensajeChat, MensajeServidor, Mesa, Participante } from "@/red/protocolo";
 import { descifrarTexto } from "./claves";
 
 /**
@@ -11,6 +11,10 @@ const nombre = (cifrado: string) => descifrarTexto(cifrado, "Sin clave");
 
 async function participante(p: Participante): Promise<Participante> {
   return { ...p, nombre: await nombre(p.nombre) };
+}
+
+async function mesa(m: Mesa): Promise<Mesa> {
+  return { ...m, nombre: await nombre(m.nombre) };
 }
 
 async function archivo(a: ArchivoChat): Promise<ArchivoChat> {
@@ -35,13 +39,16 @@ async function chat(m: MensajeChat): Promise<MensajeChat> {
 export async function descifrarMensaje(m: MensajeServidor): Promise<MensajeServidor> {
   switch (m.tipo) {
     case "BIENVENIDA":
-      return { ...m, participantes: await Promise.all(m.participantes.map(participante)), chat: await Promise.all(m.chat.map(chat)) };
+      return { ...m, participantes: await Promise.all(m.participantes.map(participante)), chat: await Promise.all(m.chat.map(chat)), mesas: await Promise.all((m.mesas ?? []).map(mesa)) };
+    case "MESAS":
+      return { ...m, mesas: await Promise.all((m.mesas ?? []).map(mesa)) };
     case "ENTRO":
       return { ...m, participante: await participante(m.participante) };
     case "CHAT":
       return { ...m, mensaje: await chat(m.mensaje) };
     case "SILENCIADO":
     case "EXPULSADO":
+    case "MESA":
       return { ...m, por: await nombre(m.por) };
     default:
       return m;

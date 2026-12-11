@@ -27,6 +27,7 @@ export function BarraControles() {
   const noLeidos = useReunion((estado) => estado.noLeidos);
   const personas = useReunion((estado) => Object.keys(estado.participantes).length + 1);
   const abrirPanel = useReunion((estado) => estado.abrirPanel);
+  const nombreMesa = useReunion((estado) => (estado.miMesa ? estado.mesas.find((m) => m.id === estado.miMesa)?.nombre ?? null : null));
 
   return (
     <footer className="flex h-[72px] shrink-0 items-center justify-between gap-2 px-3 sm:h-20 sm:px-6">
@@ -34,6 +35,7 @@ export function BarraControles() {
         <Reloj />
         <span className="text-sala-borde">|</span>
         <span className="truncate font-medium">{sala}</span>
+        {nombreMesa && <span className="truncate rounded-full bg-sala-tesela px-3 py-1 text-sm">{nombreMesa}</span>}
       </div>
       <div className="flex items-center gap-1.5 sm:gap-3">
         <BotonControl variante={local.microfono ? "normal" : "alerta"} etiqueta={local.microfono ? "Desactivar micrófono (Ctrl + D)" : "Activar micrófono (Ctrl + D)"} onClick={() => void alternarMicrofono()}>

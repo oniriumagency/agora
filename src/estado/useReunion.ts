@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { EstadoParticipante, MensajeChat, Participante, Reaccion } from "@/red/protocolo";
+import type { EstadoParticipante, MensajeChat, Mesa, Participante, Reaccion } from "@/red/protocolo";
 import type { FlujosPorPersona } from "@/red/ConexionSfu";
 import type { Aviso, Destacado, EstadoLocal, Fase, Panel, ParticipanteRemoto, ReaccionVisible } from "./tipos";
 
@@ -31,6 +31,11 @@ interface EstadoReunion {
   /** Id de quien modera la reunión (puede silenciar y expulsar). */
   anfitrion: string | null;
   pagina: number;
+  /** Mini salas de la reunión y la mía ("" = sala principal). */
+  mesas: Mesa[];
+  miMesa: string;
+  /** Cada uno puede cambiarse de sala (si no, solo mueve el anfitrión). */
+  mesasLibres: boolean;
   /** Problema con el audio y el vídeo (la reunión sigue: chat, mano, etc.). */
   avisoMedios: string | null;
 
@@ -44,6 +49,7 @@ interface EstadoReunion {
   agregarParticipante: (participante: Participante) => void;
   quitarParticipante: (id: string) => void;
   actualizarEstado: (id: string, estado: EstadoParticipante) => void;
+  cambiarMesa: (id: string, mesa: string) => void;
   ponerFlujos: (flujos: FlujosPorPersona) => void;
   agregarChat: (mensaje: MensajeChat) => void;
   avisar: (texto: string, icono?: string) => void;
@@ -88,6 +94,9 @@ export const useReunion = create<EstadoReunion>((set) => ({
   maximoArchivoMB: 95,
   anfitrion: null,
   pagina: 0,
+  mesas: [],
+  miMesa: "",
+  mesasLibres: true,
   avisoMedios: null,
 
   fijar: (estado) => set(estado),
@@ -113,6 +122,15 @@ export const useReunion = create<EstadoReunion>((set) => ({
       if (!participante) return {};
       const fijado = actual.fijado?.id === id && actual.fijado.pantalla && !estado.pantalla ? null : actual.fijado;
       return { participantes: { ...actual.participantes, [id]: { ...participante, estado } }, fijado };
+    }),
+  cambiarMesa: (id, mesa) =>
+    set((actual) => {
+      // Lo destacado y la página dejan de valer al cambiar de sala (otra gente en pantalla)
+      if (id === actual.miId) return { miMesa: mesa, fijado: null, enfocado: false, pagina: 0 };
+      const participante = actual.participantes[id];
+      if (!participante) return {};
+      const fijado = actual.fijado?.id === id ? null : actual.fijado;
+      return { participantes: { ...actual.participantes, [id]: { ...participante, mesa } }, fijado };
     }),
   ponerFlujos: (flujos) =>
     set((actual) => {

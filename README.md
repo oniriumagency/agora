@@ -12,6 +12,9 @@ Página del proyecto: [oniriumagency.github.io/agora](https://oniriumagency.gith
 - Chat con enlaces y archivos (hasta 95 MB), mano alzada y reacciones flotantes.
 - Mosaico paginado para reuniones grandes, vista de una sola persona y pantalla completa.
 - Anfitrión: silenciar y expulsar.
+- **Mini salas** dentro de la misma reunión (sin otro enlace): el anfitrión las crea en el panel
+  *Personas y salas* y mueve a la gente (menú «Mover a» o arrastrando). Cada sala solo ve y oye a
+  quien está dentro; el chat sigue siendo de todos. El anfitrión decide si cada uno puede cambiarse solo.
 - Celular: modo bolsillo, sigue la llamada con la pantalla bloqueada y recupera el sitio tras un corte.
 - Instalable como app (PWA) y sin cuentas: basta con compartir el enlace de la sala.
 - **Cifrado de extremo a extremo** de audio, vídeo, chat, archivos y nombres (ver abajo).

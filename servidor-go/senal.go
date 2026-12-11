@@ -146,9 +146,11 @@ func (s *Servidor) despachar(p *Participante, m *MensajeEntrante) {
 			errorA(p, "MENSAJE_INVALIDO", "Reacción no admitida.")
 			return
 		}
-		sala.difundir(M{"tipo": "REACCION", "id": p.id, "emoji": m.Emoji}, "")
+		sala.difundirMesa(p, M{"tipo": "REACCION", "id": p.id, "emoji": m.Emoji})
 	case "MODERAR":
 		s.moderar(p, m.Accion, m.ID)
+	case "MESA":
+		s.gestionarMesa(p, m)
 	case "SUSCRIBIR":
 		if len(m.Videos) > 200 {
 			return
