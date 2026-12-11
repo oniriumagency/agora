@@ -22,9 +22,15 @@ export interface ClavesReunion {
 let actuales: ClavesReunion | null = null;
 export const clavesActuales = (): ClavesReunion | null => actuales;
 
-/** Clave nueva de 20 caracteres (100 bits), en grupos de 5 para leerla en voz alta. */
+/**
+ * Clave nueva de 30 caracteres (150 bits), en grupos de 5 para leerla en voz alta.
+ * Con 150 bits la clave aguanta también a un ordenador cuántico: el algoritmo de Grover solo
+ * reduciría la búsqueda a unos 75 bits, más el coste de PBKDF2, muy por encima de lo alcanzable.
+ * El alfabeto tiene 32 letras, así que `n % 32` no introduce sesgo.
+ */
+export const CARACTERES_SECRETO = 30;
 export function generarSecreto(): string {
-  const azar = crypto.getRandomValues(new Uint8Array(20));
+  const azar = crypto.getRandomValues(new Uint8Array(CARACTERES_SECRETO));
   const letras = [...azar].map((n) => ALFABETO[n % ALFABETO.length]).join("");
   return letras.match(/.{5}/g)!.join("-");
 }
